@@ -45,8 +45,8 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <Link to={user ? '/dashboard' : '/'} className="flex items-center space-x-2.5 group">
+          {/* Logo - Always navigates to Home page */}
+          <Link to="/" className="flex items-center space-x-2.5 group" title="MediGuard AI Home">
             <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-md shadow-teal-500/20 group-hover:bg-teal-700 transition">
               <ShieldCheck className="w-6 h-6" />
             </div>
@@ -132,13 +132,16 @@ export default function Navbar() {
                   </span>
                 </div>
 
+                {/* Prominent Desktop Logout Button */}
                 <button
+                  type="button"
                   onClick={handleLogout}
-                  className="flex items-center space-x-1 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-100"
-                  title="Logout"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 hover:border-rose-300 transition shadow-2xs cursor-pointer select-none"
+                  title="Sign out of MediGuard AI"
+                  aria-label="Logout"
                 >
-                  <LogOut className="w-4 h-4" />
-                  <span className="hidden lg:inline">{t('nav.logout')}</span>
+                  <LogOut className="w-3.5 h-3.5 text-rose-600" />
+                  <span>{t('nav.logout') || 'Logout'}</span>
                 </button>
               </div>
             ) : (
@@ -220,14 +223,15 @@ export default function Navbar() {
 
               <div className="pt-2 border-t border-slate-100">
                 <button
+                  type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     handleLogout();
                   }}
-                  className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-semibold text-rose-600 hover:bg-rose-50"
+                  className="w-full flex items-center justify-center space-x-2 px-3 py-2.5 rounded-xl text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4" />
-                  <span>{t('nav.logout')}</span>
+                  <LogOut className="w-4 h-4 text-rose-600" />
+                  <span>{t('nav.logout') || 'Logout'}</span>
                 </button>
               </div>
             </>
