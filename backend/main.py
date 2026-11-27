@@ -13,6 +13,7 @@ from api.medicines import router as medicines_router
 from api.reminders import router as reminders_router
 from api.language import router as language_router
 from api.pdf import router as pdf_router
+from api.subscription import router as subscription_router
 
 app = FastAPI(
     title="MediGuard AI - Medication Safety & Management API",
@@ -49,7 +50,8 @@ routers = [
     medicines_router,
     reminders_router,
     language_router,
-    pdf_router
+    pdf_router,
+    subscription_router
 ]
 
 for r in routers:

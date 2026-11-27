@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSubscription } from '../context/SubscriptionContext';
 import SafetyBanner from '../components/SafetyBanner';
 import ReminderCard from '../components/ReminderCard';
 import { 
@@ -22,6 +23,7 @@ import { prescriptionApi, reminderApi, analysisApi } from '../services/api';
 export default function Dashboard() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { isPro, openUpgradeModal } = useSubscription();
   const navigate = useNavigate();
 
   const [stats, setStats] = useState({
@@ -152,6 +154,62 @@ export default function Dashboard() {
           </Link>
         </div>
       </div>
+
+      {/* Subscription Tier Banner */}
+      {isPro ? (
+        <div className="bg-gradient-to-r from-teal-900 via-slate-900 to-teal-950 text-white rounded-2xl p-5 shadow-sm border border-teal-700/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-3.5">
+            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-md">
+              <Sparkles className="w-5 h-5 text-amber-100 fill-amber-100" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="text-[11px] font-black tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                  PRO GUARDIAN ACTIVE
+                </span>
+                <span className="text-xs text-teal-200">Razorpay Verified • Unlimited Safety Radar</span>
+              </div>
+              <h3 className="text-base font-bold text-white mt-1">
+                Unlimited Multi-Prescription Analysis & Food/Herbal Interaction Shield
+              </h3>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={openUpgradeModal}
+            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-teal-100 border border-white/20 transition cursor-pointer shrink-0"
+          >
+            Manage Subscription
+          </button>
+        </div>
+      ) : (
+        <div className="bg-gradient-to-r from-teal-50 via-emerald-50 to-teal-100/50 rounded-2xl p-5 border border-teal-200 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-3.5">
+            <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-xs">
+              <Sparkles className="w-5 h-5 text-amber-300" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="text-[10px] font-black tracking-wider uppercase px-2 py-0.5 rounded-md bg-slate-200 text-slate-700">
+                  FREE TIER
+                </span>
+                <span className="text-xs text-slate-500">3 Prescriptions Limit</span>
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                Upgrade to Pro for Unlimited Prescriptions & Drug-Food Interaction Radar
+              </h3>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={openUpgradeModal}
+            className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center space-x-1.5 shrink-0"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
+            <span>Upgrade via Razorpay (₹499)</span>
+          </button>
+        </div>
+      )}
 
       {/* Safety Notice Banner */}
       <SafetyBanner />

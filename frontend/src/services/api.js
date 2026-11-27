@@ -113,4 +113,13 @@ export const languageApi = {
   speech: (text, targetLanguage) => api.post('/language/speech', { text, target_language: targetLanguage }),
 };
 
+export const subscriptionApi = {
+  getPlans: () => api.get('/subscription/plans'),
+  createOrder: (userId, planId) => api.post('/subscription/create-order', { user_id: userId, plan_id: planId }),
+  verifyPayment: (payload) => api.post('/subscription/verify-payment', payload),
+  getStatus: (userId) => api.get('/subscription/status', { params: { user_id: userId } }),
+  cancel: (userId) => api.post('/subscription/cancel', { user_id: userId }),
+  getFoodInteractions: (userId) => api.get('/subscription/food-interactions', { params: { user_id: userId } }),
+};
+
 export default api;

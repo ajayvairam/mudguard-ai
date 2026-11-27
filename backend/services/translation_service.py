@@ -2,7 +2,7 @@ from typing import Dict, Any, Optional
 import re
 import time
 from config import settings
-from services.gemini_service import gemini_model
+import services.gemini_service as gemini_srv
 
 # Comprehensive dictionary of core medical phrases and warnings in all 8 regional languages
 TRANSLATION_DICTIONARY: Dict[str, Dict[str, str]] = {
@@ -72,19 +72,26 @@ TRANSLATION_DICTIONARY: Dict[str, Dict[str, str]] = {
 }
 
 _gemini_cooldown_until = 0.0
+_translation_cache: Dict[str, str] = {}
+_MAX_TRANSLATION_CACHE = 300
 
 def translate_explanation(text: str, target_lang: str) -> str:
     """
     Translates explanation into target regional language using Gemini or deterministic dictionary.
     Guarantees that medicine brand names and numeric dosages remain intact.
+    Uses memory cache and fast timeout for instant voice playback.
     """
     global _gemini_cooldown_until
     if target_lang == "en" or not text:
         return text
 
+    cache_key = f"{target_lang}:{text.strip()}"
+    if cache_key in _translation_cache:
+        return _translation_cache[cache_key]
+
     now = time.time()
     # If Gemini is available, generate a fluid regional translation preserving clinical precision
-    if gemini_model and now > _gemini_cooldown_until:
+    if gemini_srv.gemini_model and now > _gemini_cooldown_until:
         lang_name = settings.SUPPORTED_LANGUAGES.get(target_lang, target_lang)
         prompt = (
             f"You are a medical translator assisting an elderly patient in India.\n"
@@ -97,17 +104,20 @@ def translate_explanation(text: str, target_lang: str) -> str:
             f"Alert: {text}"
         )
         try:
-            resp = gemini_model.generate_content(prompt, request_options={"timeout": 7.0})
+            resp = gemini_srv.gemini_model.generate_content(prompt, request_options={"timeout": 3.5})
             if resp and resp.text:
                 cleaned = resp.text.strip().replace('"', '').replace('*', '')
                 # If response has multiple lines, take the first clean non-empty sentence
                 lines = [l.strip() for l in cleaned.split('\n') if l.strip() and not l.strip().startswith(('1.', '2.', '-', '*'))]
-                if lines:
-                    return " ".join(lines)
-                return cleaned
+                result = " ".join(lines) if lines else cleaned
+                if result:
+                    if len(_translation_cache) >= _MAX_TRANSLATION_CACHE:
+                        _translation_cache.clear()
+                    _translation_cache[cache_key] = result
+                    return result
         except Exception as e:
             err_str = str(e)
-            if "429" in err_str or "quota" in err_str.lower() or "504" in err_str:
+            if "429" in err_str or "quota" in err_str.lower() or "504" in err_str or "deadline" in err_str.lower():
                 _gemini_cooldown_until = now + 60.0
             print(f"Gemini translation notice: {e}")
 
@@ -117,18 +127,24 @@ def translate_explanation(text: str, target_lang: str) -> str:
         return text
 
     lower = text.lower()
+    fallback_result = text
     if "duplicate" in lower:
-        return lang_dict.get("duplicate_warning", text)
+        fallback_result = lang_dict.get("duplicate_warning", text)
     elif "interaction" in lower:
-        return lang_dict.get("interaction_warning", text)
+        fallback_result = lang_dict.get("interaction_warning", text)
     elif "dosage" in lower or "dose" in lower or "mg/day" in lower or "exceeds" in lower:
-        return lang_dict.get("dosage_warning", text)
+        fallback_result = lang_dict.get("dosage_warning", text)
     elif "overlap" in lower or "therapeutic" in lower:
-        return lang_dict.get("overlap_warning", text)
+        fallback_result = lang_dict.get("overlap_warning", text)
     elif "reminder" in lower or "time to take" in lower or "schedule" in lower:
-        return lang_dict.get("reminder", text)
+        fallback_result = lang_dict.get("reminder", text)
     elif "summary" in lower or "analysis" in lower:
-        return lang_dict.get("summary", text)
+        fallback_result = lang_dict.get("summary", text)
+    else:
+        prefix = lang_dict.get("consult_doctor", "")
+        fallback_result = prefix or text
 
-    prefix = lang_dict.get("consult_doctor", "")
-    return prefix or text
+    if len(_translation_cache) >= _MAX_TRANSLATION_CACHE:
+        _translation_cache.clear()
+    _translation_cache[cache_key] = fallback_result
+    return fallback_result

@@ -33,6 +33,9 @@ class Settings(BaseModel):
     
     # Server & CORS
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
+    RAZORPAY_KEY_ID: str = os.getenv("RAZORPAY_KEY_ID", "rzp_test_MediGuard2026")
+    RAZORPAY_KEY_SECRET: str = os.getenv("RAZORPAY_KEY_SECRET", "demo_secret_mediguard_ai")
+    RAZORPAY_DEMO_MODE: bool = True
     CORS_ORIGINS: list[str] = [
         "http://localhost:5173",
         "http://localhost:3000",

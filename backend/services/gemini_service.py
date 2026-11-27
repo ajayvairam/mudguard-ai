@@ -11,9 +11,9 @@ if HAS_GEMINI:
     try:
         import google.generativeai as genai
         genai.configure(api_key=settings.GEMINI_API_KEY)
-        # Use gemini-3.6-flash as recommended by the Gemini API
-        gemini_model = genai.GenerativeModel("models/gemini-3.6-flash")
-        print("Google Gemini model initialized successfully.")
+        # Use gemini-3.8-flash as the primary high-speed model
+        gemini_model = genai.GenerativeModel("models/gemini-3.8-flash")
+        print("Google Gemini model (gemini-3.8-flash) initialized successfully.")
     except Exception as e:
         print(f"Warning: Failed to configure Google Gemini: {e}")
         gemini_model = None

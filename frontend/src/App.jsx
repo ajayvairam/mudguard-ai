@@ -2,7 +2,9 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { SubscriptionProvider } from './context/SubscriptionContext';
 import Navbar from './components/Navbar';
+import SubscriptionModal from './components/SubscriptionModal';
 
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -35,11 +37,13 @@ function ProtectedRoute({ children }) {
 function App() {
   return (
     <AuthProvider>
-      <LanguageProvider>
-        <Router>
-          <div className="min-h-screen flex flex-col bg-slate-50 font-sans antialiased text-slate-900 selection:bg-teal-100 selection:text-teal-900">
-            <Navbar />
-            <main className="flex-grow">
+      <SubscriptionProvider>
+        <LanguageProvider>
+          <Router>
+            <div className="min-h-screen flex flex-col bg-slate-50 font-sans antialiased text-slate-900 selection:bg-teal-100 selection:text-teal-900">
+              <Navbar />
+              <SubscriptionModal />
+              <main className="flex-grow">
               <Routes>
                 {/* Public Routes */}
                 <Route path="/" element={<Landing />} />
@@ -73,7 +77,8 @@ function App() {
           </div>
         </Router>
       </LanguageProvider>
-    </AuthProvider>
+    </SubscriptionProvider>
+  </AuthProvider>
   );
 }
 

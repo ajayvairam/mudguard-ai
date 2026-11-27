@@ -157,6 +157,34 @@ def init_local_db():
         created_at TEXT
     )
     """)
+
+    # Subscriptions (Razorpay Demo & Production)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS subscriptions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        plan_id TEXT NOT NULL,
+        plan_name TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        currency TEXT DEFAULT 'INR',
+        razorpay_order_id TEXT,
+        razorpay_payment_id TEXT,
+        razorpay_signature TEXT,
+        status TEXT DEFAULT 'created',
+        created_at TEXT,
+        expires_at TEXT
+    )
+    """)
+
+    # Ensure profile subscription columns exist
+    cursor.execute("PRAGMA table_info(profiles)")
+    existing_cols = [c[1] for c in cursor.fetchall()]
+    if "subscription_tier" not in existing_cols:
+        cursor.execute("ALTER TABLE profiles ADD COLUMN subscription_tier TEXT DEFAULT 'FREE'")
+    if "subscription_status" not in existing_cols:
+        cursor.execute("ALTER TABLE profiles ADD COLUMN subscription_status TEXT DEFAULT 'active'")
+    if "subscription_expires_at" not in existing_cols:
+        cursor.execute("ALTER TABLE profiles ADD COLUMN subscription_expires_at TEXT")
     
     conn.commit()
     conn.close()

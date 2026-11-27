@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSubscription } from '../context/SubscriptionContext';
 import SafetyBanner from '../components/SafetyBanner';
 import InteractionWarning from '../components/InteractionWarning';
 import DuplicateWarning from '../components/DuplicateWarning';
@@ -21,16 +22,23 @@ import {
   ArrowRight,
   Filter,
   Check,
-  Volume2
+  Volume2,
+  Sparkles,
+  Lock,
+  Utensils,
+  Wine,
+  Leaf
 } from 'lucide-react';
-import { analysisApi, prescriptionApi } from '../services/api';
+import { analysisApi, prescriptionApi, subscriptionApi } from '../services/api';
 
 export default function Analysis() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { isPro, openUpgradeModal } = useSubscription();
   const navigate = useNavigate();
 
   const [analysisData, setAnalysisData] = useState(null);
+  const [foodInteractions, setFoodInteractions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filterType, setFilterType] = useState('ALL'); // ALL, WARNINGS, DUPLICATES, INTERACTIONS, DOSAGE
@@ -38,7 +46,20 @@ export default function Analysis() {
 
   useEffect(() => {
     runAnalysis();
-  }, [user?.id]);
+    loadFoodInteractions();
+  }, [user?.id, isPro]);
+
+  const loadFoodInteractions = async () => {
+    const uid = user?.id || 'demo-patient-001';
+    try {
+      const fRes = await subscriptionApi.getFoodInteractions(uid);
+      if (fRes.data?.interactions) {
+        setFoodInteractions(fRes.data.interactions);
+      }
+    } catch (err) {
+      console.warn('Food interactions notice:', err);
+    }
+  };
 
   const runAnalysis = async () => {
     setLoading(true);
@@ -347,6 +368,104 @@ export default function Analysis() {
             })}
           </div>
         )}
+      </div>
+
+      {/* Pro Feature: Food, Alcohol & Herbal Drug Interactions */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex items-center space-x-2.5">
+            <div className="p-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200">
+              <Utensils className="w-5 h-5 text-amber-600" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <h3 className="text-lg font-bold text-slate-900">
+                  Drug-Food, Alcohol & Herbal Contraindications
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-xs">
+                  PRO RADAR
+                </span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Screening for dietary inhibitors, citrus CYP3A4 interactions, alcohol toxicity, and herbal supplements.
+              </p>
+            </div>
+          </div>
+
+          {!isPro && (
+            <button
+              type="button"
+              onClick={openUpgradeModal}
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition shadow-xs cursor-pointer shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>Unlock Full Radar (₹499)</span>
+            </button>
+          )}
+        </div>
+
+        {/* Interaction List */}
+        <div className="space-y-3">
+          {foodInteractions.map((item, idx) => (
+            <div 
+              key={idx}
+              className={`p-4 rounded-xl border transition ${
+                item.severity === 'CRITICAL' 
+                  ? 'border-red-300 bg-red-50/40' 
+                  : item.severity === 'HIGH' 
+                  ? 'border-amber-300 bg-amber-50/40' 
+                  : 'border-slate-200 bg-slate-50/50'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2 mb-1.5">
+                <div className="flex items-center space-x-2">
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                    item.severity === 'CRITICAL'
+                      ? 'bg-red-100 text-red-900 border border-red-300'
+                      : 'bg-amber-100 text-amber-900 border border-amber-300'
+                  }`}>
+                    ⚠ {item.severity}
+                  </span>
+                  <span className="text-xs font-bold text-slate-800">
+                    {item.substance} ({item.substance_category})
+                  </span>
+                </div>
+                <VoiceButton text={`Food safety warning for ${item.substance}. ${item.interaction}. Recommended action: ${item.recommendation}`} />
+              </div>
+
+              <p className="text-xs font-medium text-slate-700 leading-relaxed">
+                {item.interaction}
+              </p>
+
+              <div className="mt-2 text-xs bg-white/80 p-2.5 rounded-lg border border-slate-200/80">
+                <strong className="text-teal-800 uppercase tracking-wider text-[10px] block mb-0.5">Clinical Recommendation:</strong>
+                <span className="text-slate-700">{item.recommendation}</span>
+              </div>
+            </div>
+          ))}
+
+          {/* Locked Pro Preview when Free */}
+          {!isPro && (
+            <div 
+              onClick={openUpgradeModal}
+              className="relative rounded-xl border-2 border-dashed border-teal-300 bg-gradient-to-r from-teal-50/80 to-emerald-50/80 p-5 text-center cursor-pointer hover:border-teal-400 transition group"
+            >
+              <div className="w-10 h-10 rounded-full bg-white shadow-xs mx-auto flex items-center justify-center text-teal-700 mb-2 border border-teal-200 group-hover:scale-105 transition">
+                <Lock className="w-5 h-5 text-teal-600" />
+              </div>
+              <h4 className="text-sm font-bold text-slate-900">
+                Unlock 4 More High-Risk Food & Alcohol Warnings
+              </h4>
+              <p className="text-xs text-slate-600 max-w-md mx-auto mt-1 mb-3">
+                Screen against Grapefruit enzyme blockades, Dairy/Calcium chelation, Vitamin K reversals, and Alcohol hepatotoxicity across your prescriptions.
+              </p>
+              <span className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-teal-600 group-hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
+                <span>Upgrade with Razorpay Demo Gateway (₹499)</span>
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* User Review & In-Place Editable Medicine Table (Section 24, 25) */}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSubscription } from '../context/SubscriptionContext';
 import LanguageSelector from './LanguageSelector';
 import { 
   ShieldCheck, 
@@ -14,12 +15,14 @@ import {
   LogOut, 
   Menu, 
   X,
-  LogIn
+  LogIn,
+  Sparkles
 } from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { t } = useLanguage();
+  const { isPro, openUpgradeModal } = useSubscription();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -87,8 +90,31 @@ export default function Navbar() {
             </nav>
           )}
 
-          {/* Right Header Elements: Language Selector & User/Logout (NO Profile!) */}
+          {/* Right Header Elements: Pro Badge / Upgrade, Language Selector & User/Logout */}
           <div className="hidden md:flex items-center space-x-3">
+            {/* Pro Status or Upgrade Button */}
+            {isPro ? (
+              <button
+                type="button"
+                onClick={openUpgradeModal}
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500 text-white shadow-xs hover:shadow-md transition cursor-pointer select-none"
+                title="MediGuard Pro Active • Click to manage"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-200 fill-amber-200" />
+                <span>PRO GUARDIAN</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={openUpgradeModal}
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 shadow-2xs transition cursor-pointer select-none"
+                title="Upgrade to Pro with Razorpay"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                <span>Upgrade to Pro</span>
+              </button>
+            )}
+
             <LanguageSelector />
 
             {user ? (
@@ -155,6 +181,23 @@ export default function Navbar() {
                     <div className="text-xs text-slate-500">{user.email}</div>
                   </div>
                 </div>
+
+                {isPro ? (
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500 text-white">
+                    PRO
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      openUpgradeModal();
+                    }}
+                    className="px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200"
+                  >
+                    Upgrade
+                  </button>
+                )}
               </div>
 
               {navLinks.map((item) => {

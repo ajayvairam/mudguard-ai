@@ -32,10 +32,23 @@ _audio_cache: Dict[str, bytes] = {}
 _MAX_CACHE_ITEMS = 200
 
 def _clean_speech_text(text: str) -> str:
-    """Clean formatting and punctuation symbols so speech sounds natural."""
+    """Clean formatting and punctuation symbols so speech sounds natural and crisp."""
     cleaned = re.sub(r'[*_~#`>|]', '', text)
     cleaned = cleaned.replace('⚠️', 'Warning: ').replace('•', ', ')
     cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+    if len(cleaned) > 350:
+        sentences = re.split(r'(?<=[.!?])\s+', cleaned)
+        shortened = []
+        cur_len = 0
+        for s in sentences:
+            if cur_len + len(s) > 300:
+                break
+            shortened.append(s)
+            cur_len += len(s)
+        if shortened:
+            cleaned = " ".join(shortened)
+        else:
+            cleaned = cleaned[:300] + "."
     return cleaned
 
 def generate_speech_audio(text: str, language_code: str) -> Tuple[bytes, str]:
