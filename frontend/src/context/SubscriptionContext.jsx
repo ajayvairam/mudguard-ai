@@ -31,6 +31,7 @@ export const SubscriptionProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [demoCheckoutOrder, setDemoCheckoutOrder] = useState(null);
   const [notification, setNotification] = useState(null);
 
   // Fetch subscription status whenever user changes
@@ -70,7 +71,10 @@ export const SubscriptionProvider = ({ children }) => {
   }, [fetchStatus]);
 
   const openUpgradeModal = () => setIsModalOpen(true);
-  const closeUpgradeModal = () => setIsModalOpen(false);
+  const closeUpgradeModal = () => {
+    setDemoCheckoutOrder(null);
+    setIsModalOpen(false);
+  };
 
   // Razorpay Checkout Trigger
   const subscribeWithRazorpay = async (planId = 'pro_monthly') => {
@@ -86,18 +90,28 @@ export const SubscriptionProvider = ({ children }) => {
       const orderRes = await subscriptionApi.createOrder(user.id, planId);
       const order = orderRes.data;
 
-      // 2. Load Razorpay SDK
+      // 2. If running in Demo Mode or placeholder key, launch interactive Razorpay Demo Checkout
+      const isDemoGateway =
+        order?.demo_mode !== false ||
+        !order?.key_id ||
+        order.key_id === 'rzp_test_MediGuard2026';
+
+      if (isDemoGateway) {
+        setDemoCheckoutOrder(order);
+        setProcessing(false);
+        return;
+      }
+
+      // 3. Otherwise load live Razorpay SDK for registered merchant accounts
       const sdkReady = await loadRazorpayScript();
 
       if (sdkReady && window.Razorpay) {
-        // Genuine Razorpay Checkout Modal
         const options = {
-          key: order.key_id || 'rzp_test_MediGuard2026',
+          key: order.key_id,
           amount: order.amount,
           currency: order.currency || 'INR',
           name: 'MediGuard AI',
           description: `${order.plan_name} — Medication Safety Shield`,
-          image: 'https://api.dicebear.com/7.x/identicon/svg?seed=mediguard&backgroundColor=0f766e',
           order_id: order.order_id,
           prefill: {
             name: user.name || 'Patient',
@@ -109,10 +123,9 @@ export const SubscriptionProvider = ({ children }) => {
             plan_id: planId
           },
           theme: {
-            color: '#0d9488' // Teal-600
+            color: '#0d9488'
           },
           handler: async (response) => {
-            // Payment success callback from Razorpay
             try {
               const verifyRes = await subscriptionApi.verifyPayment({
                 user_id: user.id,
@@ -128,7 +141,7 @@ export const SubscriptionProvider = ({ children }) => {
                 setIsModalOpen(false);
                 setNotification({
                   type: 'success',
-                  message: `🎉 Success! Welcome to MediGuard Pro! Your safety shield is now active.`
+                  message: 'Success! Welcome to MediGuard Pro! Your safety shield is now active.'
                 });
               }
             } catch (vErr) {
@@ -153,15 +166,42 @@ export const SubscriptionProvider = ({ children }) => {
         });
         rzp.open();
       } else {
-        // Fallback to Instant Demo Simulation if Razorpay CDN is unreachable
-        await simulateDemoPayment(planId, order.order_id);
+        setDemoCheckoutOrder(order);
       }
     } catch (err) {
       console.error('Checkout error:', err);
-      // If error occurs, fallback to demo payment
       await simulateDemoPayment(planId);
     } finally {
       setProcessing(false);
+    }
+  };
+
+  // Complete interactive Razorpay Demo Checkout verification
+  const completeDemoCheckout = async (paymentData) => {
+    if (!user || !demoCheckoutOrder) return null;
+    const verifyRes = await subscriptionApi.verifyPayment({
+      user_id: user.id,
+      plan_id: demoCheckoutOrder.plan_id,
+      razorpay_order_id: paymentData.razorpay_order_id,
+      razorpay_payment_id: paymentData.razorpay_payment_id,
+      razorpay_signature: paymentData.razorpay_signature
+    });
+
+    if (verifyRes.data?.success) {
+      setIsPro(true);
+      await fetchStatus();
+      setNotification({
+        type: 'success',
+        message: verifyRes.data.message || 'MediGuard Pro has been unlocked for your account.'
+      });
+    }
+    return verifyRes.data;
+  };
+
+  const closeDemoCheckout = (paymentCompleted = false) => {
+    setDemoCheckoutOrder(null);
+    if (paymentCompleted) {
+      setIsModalOpen(false);
     }
   };
 
@@ -234,9 +274,12 @@ export const SubscriptionProvider = ({ children }) => {
       loading,
       processing,
       isModalOpen,
+      demoCheckoutOrder,
       openUpgradeModal,
       closeUpgradeModal,
       subscribeWithRazorpay,
+      completeDemoCheckout,
+      closeDemoCheckout,
       simulateDemoPayment,
       cancelSubscription,
       refreshSubscription: fetchStatus,

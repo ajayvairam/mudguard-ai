@@ -15,13 +15,17 @@ import {
 } from 'lucide-react';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useAuth } from '../context/AuthContext';
+import RazorpayDemoCheckout from './RazorpayDemoCheckout';
 
 export default function SubscriptionModal() {
   const { user } = useAuth();
   const { 
     isModalOpen, 
+    demoCheckoutOrder,
     closeUpgradeModal, 
     subscribeWithRazorpay, 
+    completeDemoCheckout,
+    closeDemoCheckout,
     simulateDemoPayment, 
     processing, 
     isPro,
@@ -31,6 +35,17 @@ export default function SubscriptionModal() {
   const [selectedPlan, setSelectedPlan] = useState('pro_annual');
 
   if (!isModalOpen) return null;
+
+  if (demoCheckoutOrder) {
+    return (
+      <RazorpayDemoCheckout
+        order={demoCheckoutOrder}
+        user={user}
+        onSuccess={completeDemoCheckout}
+        onCancel={(completed) => closeDemoCheckout(completed === true)}
+      />
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
